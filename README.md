@@ -1,3 +1,4 @@
+
 # Exam Seat Allocation System
 
 A DBMS mini-project: a Flask + MySQL 8 web application that schedules examinations, enrolls
