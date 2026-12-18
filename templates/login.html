@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <title>Sign in · Exam Seat Allocation</title>
+</head>
+<body class="login-body">
+<div class="login-shell">
+  <section class="login-hero">
+    <div class="brand brand-dark">
+      <span class="brand-mark"><i class="bi bi-grid-3x2-gap-fill"></i></span>
+      <span><strong>SeatPlan</strong><small>{{ college_name }}</small></span>
+    </div>
+    <div class="hero-copy">
+      <h1>Exam seating,<br>allocated in seconds.</h1>
+      <p>Schedule examinations, enroll students and generate clash-free hall seating plans — backed by a fully relational MySQL database.</p>
+      <ul class="hero-points">
+        <li><i class="bi bi-shield-check"></i> No double-booked seats or students</li>
+        <li><i class="bi bi-arrow-repeat"></i> Atomic, reproducible allocation runs</li>
+        <li><i class="bi bi-printer"></i> Printable hall plans and seat slips</li>
+      </ul>
+    </div>
+    <div class="hero-grid" aria-hidden="true">
+      {% for i in range(24) %}<span class="{{ 'on' if i % 3 == 0 else ('alt' if i % 5 == 0 else '') }}"></span>{% endfor %}
+    </div>
+  </section>
+
+  <section class="login-panel">
+    <div class="login-card">
+      <h2>Sign in</h2>
+      <p class="text-muted">Choose how you want to access the system.</p>
+      {% include "_flashes.html" %}
+      <ul class="nav nav-pills login-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link {{ 'active' if tab != 'student' }}" data-bs-toggle="pill" data-bs-target="#tab-admin" type="button" role="tab"><i class="bi bi-person-gear"></i> Administrator</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link {{ 'active' if tab == 'student' }}" data-bs-toggle="pill" data-bs-target="#tab-student" type="button" role="tab"><i class="bi bi-mortarboard"></i> Student</button>
+        </li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane fade {{ 'show active' if tab != 'student' }}" id="tab-admin" role="tabpanel">
+          <form method="post" action="{{ url_for('auth.login', tab='admin', next=request.args.get('next')) }}" class="needs-validation" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+              <label class="form-label" for="username">Username</label>
+              <input class="form-control form-control-lg" id="username" name="username" required autocomplete="username" maxlength="50" autofocus>
+              <div class="invalid-feedback">Enter your username.</div>
+            </div>
+            <div class="mb-4">
+              <label class="form-label" for="password">Password</label>
+              <div class="input-group">
+                <input class="form-control form-control-lg" id="password" type="password" name="password" required autocomplete="current-password">
+                <button class="btn btn-outline-secondary" type="button" data-toggle-password="#password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                <div class="invalid-feedback">Enter your password.</div>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-lg w-100">Sign in as administrator</button>
+          </form>
+        </div>
+        <div class="tab-pane fade {{ 'show active' if tab == 'student' }}" id="tab-student" role="tabpanel">
+          <form method="post" action="{{ url_for('auth.login', tab='student') }}" class="needs-validation" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+              <label class="form-label" for="usn">USN</label>
+              <input class="form-control form-control-lg mono text-uppercase" id="usn" name="usn" required placeholder="1XX23CS001"
+                     pattern="[1-4][A-Za-z]{2}[0-9]{2}[A-Za-z]{2,3}[0-9]{3}" maxlength="12">
+              <div class="invalid-feedback">Enter a valid USN, e.g. 1XX23CS001.</div>
+            </div>
+            <div class="mb-4">
+              <label class="form-label" for="student-password">Password</label>
+              <input class="form-control form-control-lg" id="student-password" type="password" name="password" required autocomplete="current-password">
+              <div class="invalid-feedback">Enter your password.</div>
+              <div class="form-text">Use the temporary password provided by your administrator. You will be asked to change it after your first login.</div>
+            </div>
+            <button class="btn btn-primary btn-lg w-100">Sign in to view my seats</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <p class="login-foot">Exam Seat Allocation System · DBMS Mini Project</p>
+  </section>
+</div>
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

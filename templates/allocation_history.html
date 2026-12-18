@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, status_badge, empty_state %}
+{% block title %}Allocation history{% endblock %}
+{% block content %}
+{{ page_header("Allocation history", "Every allocation, reallocation, clear and failed (rolled-back) attempt is recorded in allocation_runs.") }}
+<div class="card">
+  <div class="card-header">
+    <form method="get" class="d-flex gap-2">
+      <select name="exam_id" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Filter by examination">
+        <option value="">All examinations</option>
+        {% for e in exams %}<option value="{{ e.exam_id }}" {{ 'selected' if exam_id == e.exam_id }}>{{ e.subject_code }} · {{ e.exam_date|dmy }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+  {% if runs %}
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>#</th><th>When</th><th>Exam</th><th>Action</th><th>Status</th><th class="text-end">Seated / Enrolled</th><th>Halls</th><th>Message</th><th>By</th></tr></thead>
+      <tbody>
+      {% for r in runs %}
+        <tr>
+          <td class="text-muted">{{ r.run_id }}</td>
+          <td class="text-nowrap small">{{ r.run_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+          <td><span class="code-pill">{{ r.subject_code }}</span> <small>{{ r.exam_date|dmy }}</small></td>
+          <td>{{ r.action|title }}</td>
+          <td>{{ status_badge(r.status) }}</td>
+          <td class="text-end">{{ r.allocated_count }} / {{ r.enrolled_count }}</td>
+          <td class="small">{{ r.halls_used or '—' }}</td>
+          <td class="small msg-cell">{{ r.message or '' }}</td>
+          <td class="small">{{ r.username or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">{{ empty_state('clock-history', 'No allocation runs yet', 'Runs appear here after you allocate seats.') }}</div>
+  {% endif %}
+</div>
+{% endblock %}

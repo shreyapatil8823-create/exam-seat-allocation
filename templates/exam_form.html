@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, page_header %}
+{% block title %}{{ 'Edit' if editing else 'Schedule' }} examination{% endblock %}
+{% block content %}
+{% set r = record or {} %}
+{{ page_header('Edit examination' if editing else 'Schedule examination', 'Duration 30 min – 4 h, between 07:00 and 20:00.') }}
+<div class="card form-card">
+  <div class="card-body">
+    <form method="post" class="needs-validation" novalidate>
+      {{ csrf() }}
+      <div class="row g-3">
+        <div class="col-md-7">
+          <label class="form-label" for="subject_id">Subject *</label>
+          <select class="form-select" id="subject_id" name="subject_id" required data-autoname="#exam_name">
+            <option value="">Select…</option>
+            {% for s in subjects %}<option value="{{ s.subject_id }}" data-name="{{ s.subject_name }}" {{ 'selected' if r.subject_id == s.subject_id }}>{{ s.subject_code }} – {{ s.subject_name }} ({{ s.dept_code }}, sem {{ s.semester }})</option>{% endfor %}
+          </select>
+          <div class="invalid-feedback">Choose a subject.</div>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label" for="exam_type">Exam type *</label>
+          <select class="form-select" id="exam_type" name="exam_type" required>
+            {% for t, label in [('SEE','Semester End Exam (SEE)'), ('CIE','Internal (CIE)'), ('MAKEUP','Make-up')] %}
+            <option value="{{ t }}" {{ 'selected' if (r.exam_type or 'SEE') == t }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label" for="exam_name">Exam title *</label>
+          <input class="form-control" id="exam_name" name="exam_name" value="{{ r.exam_name or '' }}" required minlength="3" maxlength="150" placeholder="SEE Nov 2026 - Database Management Systems">
+          <div class="invalid-feedback">3–150 characters.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="academic_year">Academic year *</label>
+          <input class="form-control" id="academic_year" name="academic_year" value="{{ r.academic_year or '2026-27' }}" required pattern="\d{4}-\d{2}" maxlength="7">
+          <div class="invalid-feedback">Format 2026-27.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="exam_date">Date *</label>
+          <input class="form-control" type="date" id="exam_date" name="exam_date" value="{{ r.exam_date or '' }}" required>
+          <div class="invalid-feedback">Required.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="start_time">Start time *</label>
+          <input class="form-control" type="time" id="start_time" name="start_time" value="{{ r.start_time|hhmm if r.start_time else '09:30' }}" required>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="end_time">End time *</label>
+          <input class="form-control" type="time" id="end_time" name="end_time" value="{{ r.end_time|hhmm if r.end_time else '12:30' }}" required data-after="#start_time">
+          <div class="invalid-feedback">Must be after the start time.</div>
+        </div>
+      </div>
+      {% if editing %}<div class="alert alert-info mt-3 mb-0 small"><i class="bi bi-info-circle"></i> Rescheduling is blocked by a database trigger if the exam is already allocated or if an enrolled student would get a clash.</div>{% endif %}
+      <div class="form-actions">
+        <button class="btn btn-primary"><i class="bi bi-check2"></i> {{ 'Save changes' if editing else 'Schedule' }}</button>
+        <a href="{{ url_for('exams.exams_list') }}" class="btn btn-link">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

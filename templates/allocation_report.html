@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, empty_state, slot, table_search %}
+{% block title %}Student-wise allocation report{% endblock %}
+{% block content %}
+{% call page_header("Student-wise allocation report", rows|length ~ " allocation(s)") %}
+  <a href="{{ url_for('allocation.report_csv', exam_id=filters.exam_id, dept_id=filters.dept_id, q=filters.q) }}" class="btn btn-outline-primary"><i class="bi bi-filetype-csv"></i> Export CSV</a>
+  <button type="button" class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+{% endcall %}
+
+<form class="card filter-bar no-print" method="get">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small" for="exam_id">Examination</label>
+      <select class="form-select" id="exam_id" name="exam_id">
+        <option value="">All examinations</option>
+        {% for e in exams %}<option value="{{ e.exam_id }}" {{ 'selected' if filters.exam_id == e.exam_id }}>{{ e.subject_code }} · {{ slot(e) }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small" for="dept_id">Department</label>
+      <select class="form-select" id="dept_id" name="dept_id">
+        <option value="">All</option>
+        {% for d in departments %}<option value="{{ d.dept_id }}" {{ 'selected' if filters.dept_id == d.dept_id }}>{{ d.dept_code }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small" for="q">USN / name</label>
+      <input class="form-control" id="q" name="q" value="{{ filters.q }}">
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button class="btn btn-primary flex-fill"><i class="bi bi-funnel"></i></button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('allocation.report') }}">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="print-only print-heading">
+  <h2>{{ college_name }} — Seat Allocation Report</h2>
+  <p>Generated {{ today|dmy }}</p>
+</div>
+
+<div class="card">
+  {% if rows %}
+  <div class="card-header no-print"><h2>Allocations</h2>{{ table_search('#reportTable') }}</div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0 print-table" id="reportTable">
+      <thead><tr><th>USN</th><th>Name</th><th>Dept</th><th>Subject</th><th>Date</th><th>Time</th><th>Hall</th><th>Room</th><th>Row</th><th>Col</th><th>Seat</th><th class="no-print"></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="mono fw-semibold">{{ r.usn }}</td>
+          <td>{{ r.full_name }}</td>
+          <td>{{ r.dept_code }}</td>
+          <td><span class="code-pill">{{ r.subject_code }}</span></td>
+          <td class="text-nowrap">{{ r.exam_date|dmy }}</td>
+          <td class="text-nowrap small">{{ r.start_time|time12 }}–{{ r.end_time|time12 }}</td>
+          <td>{{ r.hall_code }}</td>
+          <td>{{ r.room_number }}</td>
+          <td>{{ r.row_no }}</td>
+          <td>{{ r.col_no }}</td>
+          <td><span class="seat-pill">{{ r.seat_label }}</span></td>
+          <td class="no-print text-end"><a class="btn btn-icon btn-outline-secondary" target="_blank" href="{{ url_for('portal.seat_slip', exam_id=r.exam_id, student_id=r.student_id) }}" title="Seat slip"><i class="bi bi-printer"></i></a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">{{ empty_state('table', 'No allocations match', 'Run seat allocation, or adjust the filters.', url_for('allocation.allocation'), 'Go to allocation') }}</div>
+  {% endif %}
+</div>
+
+{% if filters.exam_id %}
+<div class="card mt-4">
+  <div class="card-header"><h2>Enrolled but not allocated ({{ unallocated|length }})</h2></div>
+  {% if unallocated %}
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>USN</th><th>Name</th><th>Dept</th></tr></thead>
+      <tbody>{% for u in unallocated %}<tr><td class="mono">{{ u.usn }}</td><td>{{ u.full_name }}</td><td>{{ u.dept_code }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body text-success"><i class="bi bi-check-circle"></i> Every enrolled student has a seat.</div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

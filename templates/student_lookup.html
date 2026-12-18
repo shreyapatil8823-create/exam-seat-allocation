@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, empty_state %}
+{% block title %}Seat lookup{% endblock %}
+
+{% macro lookup_body() %}
+  {% if admin_view %}
+  <form class="card filter-bar" method="get">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-8">
+        <label class="form-label small" for="usn">Student USN</label>
+        <input class="form-control form-control-lg mono text-uppercase" id="usn" name="usn" value="{{ usn }}" placeholder="1XX23CS001" required maxlength="12" autofocus>
+      </div>
+      <div class="col-md-4"><button class="btn btn-primary btn-lg w-100"><i class="bi bi-search"></i> Find seats</button></div>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if student %}
+  <div class="student-banner">
+    <span class="avatar avatar-lg">{{ student.full_name[:1] }}</span>
+    <div>
+      <h2>{{ student.full_name }}</h2>
+      <div class="mono">{{ student.usn }}</div>
+      <small>{{ student.dept_name }} · Semester {{ student.semester }}</small>
+    </div>
+    <a href="{{ url_for('portal.admin_timetable', student_id=student.student_id) if admin_view else url_for('portal.timetable') }}" class="btn btn-light ms-auto"><i class="bi bi-calendar-week"></i> Full timetable</a>
+  </div>
+
+  {% if allocations %}
+  <div class="seat-cards">
+    {% for a in allocations %}
+    <article class="seat-card {{ 'is-past' if a.exam_date < today }}">
+      <div class="sc-date">
+        <span class="sc-day">{{ a.exam_date.strftime('%d') }}</span>
+        <span class="sc-mon">{{ a.exam_date.strftime('%b %Y') }}</span>
+        <span class="sc-wd">{{ a.exam_date|weekday }}</span>
+      </div>
+      <div class="sc-body">
+        <span class="code-pill">{{ a.subject_code }}</span>
+        <h3>{{ a.subject_name }}</h3>
+        <div class="text-muted small"><i class="bi bi-clock"></i> {{ a.start_time|time12 }} – {{ a.end_time|time12 }}</div>
+        <dl class="sc-facts">
+          <div><dt>Hall</dt><dd>{{ a.hall_code }}</dd></div>
+          <div><dt>Room</dt><dd>{{ a.room_number }}</dd></div>
+          <div><dt>Row</dt><dd>{{ a.row_no }}</dd></div>
+          <div><dt>Column</dt><dd>{{ a.col_no }}</dd></div>
+        </dl>
+        <small class="text-muted">{{ a.hall_name }}, {{ a.building }}</small>
+      </div>
+      <div class="sc-seat">
+        <span class="sc-seat-label">Seat</span>
+        <span class="sc-seat-no">{{ a.seat_label }}</span>
+        <span class="sc-seat-num">No. {{ a.seat_no }}</span>
+        <a class="btn btn-sm btn-outline-light mt-2" target="_blank" href="{{ url_for('portal.seat_slip', exam_id=a.exam_id, student_id=student.student_id) }}"><i class="bi bi-printer"></i> Slip</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% set pending = timetable|rejectattr('seat_label')|list %}
+  {% if pending %}
+  <div class="alert alert-info mt-3"><i class="bi bi-hourglass-split"></i>
+    Seats not yet allocated for: {% for p in pending %}<strong>{{ p.subject_code }}</strong> ({{ p.exam_date|dmy }}){{ ', ' if not loop.last }}{% endfor %}. Check again later.
+  </div>
+  {% endif %}
+  {% if not timetable %}
+  <div class="card"><div class="card-body">{{ empty_state('calendar-x', 'No examinations', 'This student is not enrolled in any examination yet.') }}</div></div>
+  {% endif %}
+  {% elif admin_view and not usn %}
+  <div class="card"><div class="card-body">{{ empty_state('search', 'Search by USN', 'Enter a USN to see the student\'s halls, rows, columns and seat numbers.') }}</div></div>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+{{ page_header("USN seat lookup", "Find any student's examination seats.") }}
+{{ lookup_body() }}
+{% endblock %}
+
+{% block public_content %}
+<div class="public-head">
+  <h1>My examination seats</h1>
+  <p class="text-muted">Bring your seat slip and college ID card to the examination hall.</p>
+</div>
+{{ lookup_body() }}
+{% endblock %}

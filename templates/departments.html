@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, delete_button, empty_state %}
+{% block title %}Departments{% endblock %}
+{% block content %}
+{% call page_header("Departments", "Students and subjects belong to a department. Departments in use cannot be deleted.") %}
+  <a href="{{ url_for('masters.department_form') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add department</a>
+{% endcall %}
+<div class="card">
+  {% if departments %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Code</th><th>Name</th><th>Head of department</th><th class="text-end">Students</th><th class="text-end">Subjects</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for d in departments %}
+        <tr>
+          <td><span class="code-pill">{{ d.dept_code }}</span></td>
+          <td class="fw-medium">{{ d.dept_name }}</td>
+          <td>{{ d.hod_name or '—' }}</td>
+          <td class="text-end"><a href="{{ url_for('students.list_', dept_id=d.dept_id) }}">{{ d.student_count }}</a></td>
+          <td class="text-end"><a href="{{ url_for('masters.subjects_list', dept_id=d.dept_id) }}">{{ d.subject_count }}</a></td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-icon btn-outline-primary" href="{{ url_for('masters.department_form', dept_id=d.dept_id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+            {{ delete_button(url_for('masters.department_delete', dept_id=d.dept_id), d.dept_code, 'Delete department ' ~ d.dept_code ~ '?') }}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">{{ empty_state('building', 'No departments', 'Create departments before adding students and subjects.', url_for('masters.department_form'), 'Add department') }}</div>
+  {% endif %}
+</div>
+{% endblock %}

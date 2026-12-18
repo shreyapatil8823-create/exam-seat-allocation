@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header %}
+{% block title %}Seats · {{ hall.hall_code }}{% endblock %}
+{% block content %}
+{% call page_header('Seats · ' ~ hall.hall_name, hall.active_seats ~ ' of ' ~ hall.capacity ~ ' seats available. Click a seat to disable a broken bench or re-enable it.') %}
+  <a href="{{ url_for('masters.halls_list') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> All halls</a>
+{% endcall %}
+<div class="card">
+  <div class="card-body">
+    <div class="legend mb-3">
+      <span><i class="lg lg-free"></i> Active</span>
+      <span><i class="lg lg-off"></i> Disabled</span>
+      <span><i class="lg lg-mine"></i> Has allocations (locked)</span>
+    </div>
+    <div class="board">FRONT · INVIGILATOR DESK</div>
+    <div class="seat-grid" style="--cols: {{ hall.num_cols }}">
+      {% for row in grid %}{% for s in row %}
+        {% if s %}
+        <form method="post" action="{{ url_for('masters.seat_toggle', hall_id=hall.hall_id, seat_id=s.seat_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="seat {{ 'seat-off' if not s.is_active else ('seat-mine' if s.allocation_count else 'seat-free') }}"
+                  title="{{ s.seat_label }} · seat {{ s.seat_no }}{{ ' · ' ~ s.allocation_count ~ ' allocation(s)' if s.allocation_count }}"
+                  {{ 'disabled' if s.allocation_count and s.is_active }}>
+            <span class="seat-label">{{ s.seat_label }}</span>
+            <span class="seat-sub">{{ 'Disabled' if not s.is_active else ('#' ~ s.seat_no) }}</span>
+          </button>
+        </form>
+        {% else %}<div class="seat seat-missing"></div>{% endif %}
+      {% endfor %}{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

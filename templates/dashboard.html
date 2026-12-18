@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, status_badge, slot, empty_state %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% call page_header("Dashboard", "Live overview of examinations, halls and seat allocations.") %}
+  <a href="{{ url_for('allocation.allocation') }}" class="btn btn-primary"><i class="bi bi-magic"></i> Run allocation</a>
+{% endcall %}
+
+<div class="stat-grid">
+  {% set cards = [
+    ('people', 'Total students', stats.students, url_for('students.list_'), 'blue'),
+    ('calendar-event', 'Examinations', stats.exams, url_for('exams.exams_list'), 'teal'),
+    ('door-open', 'Active halls', stats.halls, url_for('masters.halls_list'), 'navy'),
+    ('check2-square', 'Seat allocations', stats.allocations, url_for('allocation.report'), 'green'),
+    ('grid-3x3-gap', 'Available seats', stats.active_seats, url_for('masters.halls_list'), 'amber'),
+    ('hourglass-split', 'Upcoming exams', stats.upcoming, url_for('exams.exams_list', show='upcoming'), 'violet'),
+  ] %}
+  {% for icon, label, value, link, tone in cards %}
+  <a href="{{ link }}" class="stat-card tone-{{ tone }}">
+    <span class="stat-icon"><i class="bi bi-{{ icon }}"></i></span>
+    <span class="stat-value">{{ value }}</span>
+    <span class="stat-label">{{ label }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-xl-8">
+    <div class="card h-100">
+      <div class="card-header"><h2>Allocation status by examination</h2><span class="text-muted small">Enrolled vs seated</span></div>
+      <div class="card-body">
+        {% if exam_chart %}
+        <div class="chart-box"><canvas id="examChart"></canvas></div>
+        {% else %}
+        {{ empty_state('bar-chart', 'No examinations yet', 'Schedule an examination to see its allocation status.') }}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header"><h2>Seated students by department</h2></div>
+      <div class="card-body">
+        {% if dept_chart and dept_chart|sum(attribute='allocated') > 0 %}
+        <div class="chart-box chart-box-sm"><canvas id="deptChart"></canvas></div>
+        {% else %}
+        {{ empty_state('pie-chart', 'Nothing allocated yet', 'Run seat allocation to populate this chart.') }}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-xl-8">
+    <div class="card h-100">
+      <div class="card-header"><h2>Upcoming examinations</h2><a href="{{ url_for('exams.exams_list', show='upcoming') }}" class="small">View all</a></div>
+      {% if upcoming %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Subject</th><th>Schedule</th><th class="text-end">Enrolled</th><th class="text-end">Seated</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          {% for e in upcoming %}
+            <tr>
+              <td><span class="code-pill">{{ e.subject_code }}</span> {{ e.subject_name }}</td>
+              <td class="text-nowrap small">{{ slot(e) }}</td>
+              <td class="text-end">{{ e.enrolled }}</td>
+              <td class="text-end">{{ e.allocated }}</td>
+              <td>{{ status_badge(e.allocation_status) }}</td>
+              <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('allocation.allocation', exam_id=e.exam_id) }}">Allocate</a></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body">{{ empty_state('calendar-x', 'No upcoming examinations', 'Scheduled examinations dated today or later appear here.', url_for('exams.exam_form'), 'Schedule exam') }}</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header"><h2>Recent allocation runs</h2><a href="{{ url_for('allocation.history') }}" class="small">History</a></div>
+      <div class="card-body">
+        {% if recent_runs %}
+        <ul class="timeline">
+          {% for r in recent_runs %}
+          <li class="tl-{{ r.status|lower }}">
+            <div class="d-flex justify-content-between"><strong>{{ r.subject_code }} · {{ r.action|title }}</strong>{{ status_badge(r.status) }}</div>
+            <small class="text-muted">{{ r.allocated_count }}/{{ r.enrolled_count }} seated · {{ r.run_at.strftime('%d %b, %I:%M %p') }}</small>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        {{ empty_state('clock-history', 'No runs yet', 'Allocation attempts are logged here.') }}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script>
+  window.ESA.charts({
+    exam: {{ exam_chart|tojson }},
+    dept: {{ dept_chart|tojson }}
+  });
+</script>
+{% endblock %}

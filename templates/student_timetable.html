@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, empty_state %}
+{% block title %}Timetable · {{ student.usn }}{% endblock %}
+
+{% macro timetable_body() %}
+<div class="print-only print-heading">
+  <h2>{{ college_name }} — Examination Timetable</h2>
+  <p>{{ student.full_name }} · {{ student.usn }} · {{ student.dept_name }} · Semester {{ student.semester }}</p>
+</div>
+<div class="card">
+  {% if timetable %}
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 print-table">
+      <thead><tr><th>Date</th><th>Day</th><th>Time</th><th>Subject</th><th>Exam</th><th>Hall / Room</th><th>Seat</th><th class="no-print"></th></tr></thead>
+      <tbody>
+      {% for t in timetable %}
+        <tr class="{{ 'text-muted' if t.exam_date < today }}">
+          <td class="text-nowrap fw-semibold">{{ t.exam_date|dmy }}</td>
+          <td>{{ t.exam_date|weekday }}</td>
+          <td class="text-nowrap">{{ t.start_time|time12 }} – {{ t.end_time|time12 }}</td>
+          <td><span class="code-pill">{{ t.subject_code }}</span> {{ t.subject_name }}</td>
+          <td><span class="badge text-bg-light">{{ t.exam_type }}</span></td>
+          <td>{% if t.hall_code %}{{ t.hall_code }} · Room {{ t.room_number }}{% else %}<span class="text-muted">Pending</span>{% endif %}</td>
+          <td>{% if t.seat_label %}<span class="seat-pill">{{ t.seat_label }}</span> <small class="text-muted">R{{ t.row_no }} C{{ t.col_no }}</small>{% else %}—{% endif %}</td>
+          <td class="no-print text-end">{% if t.seat_label %}<a class="btn btn-icon btn-outline-secondary" target="_blank" href="{{ url_for('portal.seat_slip', exam_id=t.exam_id, student_id=student.student_id) }}" title="Seat slip"><i class="bi bi-printer"></i></a>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">{{ empty_state('calendar-x', 'No examinations', 'Not enrolled in any examination yet.') }}</div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% block content %}
+{% call page_header('Timetable · ' ~ student.full_name, student.usn ~ ' · ' ~ student.dept_name ~ ' · Semester ' ~ student.semester) %}
+  <button type="button" class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+{% endcall %}
+{{ timetable_body() }}
+{% endblock %}
+
+{% block public_content %}
+<div class="public-head d-flex align-items-end justify-content-between flex-wrap gap-2">
+  <div>
+    <h1>Examination timetable</h1>
+    <p class="text-muted mb-0">{{ student.usn }} · {{ student.dept_name }} · Semester {{ student.semester }}</p>
+  </div>
+  <button type="button" class="btn btn-primary no-print" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+</div>
+{{ timetable_body() }}
+{% endblock %}

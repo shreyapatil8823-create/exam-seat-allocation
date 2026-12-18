@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, empty_state, slot %}
+{% block title %}Hall seating plan{% endblock %}
+{% block body_class %}print-landscape{% endblock %}
+{% block content %}
+{% call page_header("Hall-wise seating plan", "Rendered live from seat_allocations. Prints one hall per A4 page.") %}
+  {% if blocks %}<button type="button" class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print {{ 'plan' if blocks|length == 1 else 'all ' ~ blocks|length ~ ' halls' }}</button>{% endif %}
+{% endcall %}
+
+<form class="card filter-bar no-print" method="get">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label small" for="exam_id">Examination</label>
+      <select class="form-select" id="exam_id" name="exam_id" onchange="this.form.hall_id && (this.form.hall_id.value=''); this.form.submit()">
+        <option value="">Select an examination…</option>
+        {% for e in exams %}<option value="{{ e.exam_id }}" {{ 'selected' if exam and exam.exam_id == e.exam_id }}>{{ e.subject_code }} · {{ slot(e) }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small" for="hall_id">Hall</label>
+      <select class="form-select" id="hall_id" name="hall_id" {{ 'disabled' if not halls_used }}>
+        <option value="">All halls used</option>
+        {% for h in halls_used %}<option value="{{ h.hall_id }}" {{ 'selected' if hall_id == h.hall_id }}>{{ h.hall_code }} – {{ h.hall_name }} ({{ h.allocated }})</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Show</button></div>
+  </div>
+</form>
+
+{% if not exam %}
+<div class="card"><div class="card-body">{{ empty_state('grid-3x3', 'Choose an examination', 'Select an allocated examination to view its hall seating charts.') }}</div></div>
+{% elif not blocks %}
+<div class="card"><div class="card-body">{{ empty_state('grid-3x3', 'No seats allocated yet', 'Run the allocation for this examination first.', url_for('allocation.allocation', exam_id=exam.exam_id), 'Allocate seats') }}</div></div>
+{% else %}
+{% for b in blocks %}
+<section class="card seating-sheet">
+  <div class="card-body">
+    <header class="sheet-head">
+      <div>
+        <div class="sheet-college">{{ college_name }} · Examination Cell</div>
+        <h2>{{ b.hall.hall_name }} <span class="code-pill">{{ b.hall.hall_code }}</span></h2>
+        <div class="sheet-meta">{{ b.hall.building }} · Room {{ b.hall.room_number }}</div>
+      </div>
+      <div class="sheet-exam">
+        <strong>{{ exam.subject_code }} – {{ exam.subject_name }}</strong>
+        <div>{{ exam.exam_name }}</div>
+        <div>{{ exam.exam_date|dmy }} ({{ exam.exam_date|weekday }}) · {{ exam.start_time|time12 }} – {{ exam.end_time|time12 }}</div>
+      </div>
+    </header>
+    <div class="sheet-stats">
+      <span>Capacity <strong>{{ b.hall.capacity }}</strong></span>
+      <span>Active seats <strong>{{ b.active }}</strong></span>
+      <span>Allocated (this exam) <strong>{{ b.allocated }}</strong></span>
+      {% if b.other %}<span>Other exams, same slot <strong>{{ b.other }}</strong></span>{% endif %}
+    </div>
+    <div class="legend">
+      <span><i class="lg lg-mine"></i> {{ exam.subject_code }}</span>
+      <span><i class="lg lg-other"></i> Other exam (overlapping)</span>
+      <span><i class="lg lg-free"></i> Empty</span>
+      <span><i class="lg lg-off"></i> Disabled</span>
+    </div>
+    <div class="board">FRONT · BLACKBOARD / INVIGILATOR DESK</div>
+    <div class="seat-grid seat-grid-plan" style="--cols: {{ b.hall.num_cols }}">
+      {% for row in b.grid %}{% for s in row %}
+        {% if not s %}
+        <div class="seat seat-missing"></div>
+        {% elif not s.is_active %}
+        <div class="seat seat-off"><span class="seat-label">{{ s.seat_label }}</span><span class="seat-sub">Disabled</span></div>
+        {% elif s.usn %}
+        <div class="seat seat-mine" title="{{ s.full_name }}"><span class="seat-label">{{ s.seat_label }}</span><span class="seat-usn">{{ s.usn }}</span></div>
+        {% elif s.other_exam %}
+        <div class="seat seat-other"><span class="seat-label">{{ s.seat_label }}</span><span class="seat-sub">{{ s.other_exam }}</span></div>
+        {% else %}
+        <div class="seat seat-free"><span class="seat-label">{{ s.seat_label }}</span><span class="seat-sub">Empty</span></div>
+        {% endif %}
+      {% endfor %}{% endfor %}
+    </div>
+    <footer class="sheet-foot">
+      <span>Invigilator signature: ____________________</span>
+      <span>Generated {{ today|dmy }}</span>
+    </footer>
+  </div>
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, delete_button, empty_state, table_search %}
+{% block title %}Students{% endblock %}
+{% block content %}
+{% call page_header("Students", students|length ~ " record(s) match the current filters.") %}
+  <a href="{{ url_for('students.form') }}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Add student</a>
+{% endcall %}
+
+<form class="card filter-bar" method="get">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small" for="q">Search USN or name</label>
+      <input class="form-control" id="q" name="q" value="{{ filters.q }}" placeholder="e.g. 1XX23CS or Meera">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small" for="dept_id">Department</label>
+      <select class="form-select" id="dept_id" name="dept_id">
+        <option value="">All departments</option>
+        {% for d in departments %}<option value="{{ d.dept_id }}" {{ 'selected' if filters.dept_id == d.dept_id }}>{{ d.dept_code }} – {{ d.dept_name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small" for="semester">Semester</label>
+      <select class="form-select" id="semester" name="semester">
+        <option value="">All</option>
+        {% for s in range(1, 9) %}<option value="{{ s }}" {{ 'selected' if filters.semester == s }}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button class="btn btn-primary flex-fill"><i class="bi bi-funnel"></i> Apply</button>
+      <a href="{{ url_for('students.list_') }}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  {% if students %}
+  <div class="card-header"><h2>Student register</h2>{{ table_search('#studentsTable') }}</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" id="studentsTable">
+      <thead><tr><th>USN</th><th>Name</th><th>Dept</th><th>Sem</th><th>Section</th><th>E-mail</th><th class="text-end">Exams</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for s in students %}
+        <tr>
+          <td><a class="mono fw-semibold" href="{{ url_for('students.view', student_id=s.student_id) }}">{{ s.usn }}</a></td>
+          <td>{{ s.full_name }}</td>
+          <td><span class="code-pill">{{ s.dept_code }}</span></td>
+          <td>{{ s.semester }}</td>
+          <td>{{ s.section or '—' }}</td>
+          <td class="small text-muted">{{ s.email or '—' }}</td>
+          <td class="text-end">{{ s.exams }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-icon btn-outline-secondary" href="{{ url_for('students.view', student_id=s.student_id) }}" title="View"><i class="bi bi-eye"></i></a>
+            <a class="btn btn-icon btn-outline-primary" href="{{ url_for('students.form', student_id=s.student_id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+            {{ delete_button(url_for('students.delete', student_id=s.student_id), s.usn, 'Delete student ' ~ s.usn ~ '? This is refused if the student has enrollments.') }}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">{{ empty_state('people', 'No students found', 'Try different filters, or add the first student.', url_for('students.form'), 'Add student') }}</div>
+  {% endif %}
+</div>
+{% endblock %}

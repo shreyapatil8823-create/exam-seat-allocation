@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, page_header, empty_state, status_badge, slot %}
+{% block title %}Seat allocation{% endblock %}
+{% block content %}
+{{ page_header("Automatic seat allocation", "Deterministic, transactional, clash-free. Students are ordered by USN and spread across the selected halls.") }}
+
+<div class="row g-4">
+  <div class="col-xl-5">
+    <div class="card">
+      <div class="card-header"><h2>Examinations</h2></div>
+      {% if statuses %}
+      <div class="list-group list-group-flush exam-list">
+        {% for e in statuses %}
+        <a href="{{ url_for('allocation.allocation', exam_id=e.exam_id) }}" class="list-group-item list-group-item-action {{ 'active-exam' if exam and exam.exam_id == e.exam_id }}">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <span class="code-pill">{{ e.subject_code }}</span> <span class="fw-medium">{{ e.subject_name }}</span>
+              <div class="small text-muted">{{ slot(e) }}</div>
+            </div>
+            <div class="text-end">
+              {{ status_badge(e.allocation_status) }}
+              <div class="small text-muted">{{ e.allocated }}/{{ e.enrolled }}</div>
+            </div>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="card-body">{{ empty_state('calendar-x', 'No examinations', 'Schedule an exam and enroll students first.', url_for('exams.exam_form'), 'Schedule exam') }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-xl-7">
+    {% if exam %}
+    {% if result %}
+    <div class="card result-card result-{{ result.status|lower }} mb-4">
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <i class="bi bi-{{ 'check-circle-fill' if result.status == 'SUCCESS' else ('exclamation-triangle-fill' if result.status == 'PARTIAL' else 'x-octagon-fill') }} fs-4"></i>
+          <h2 class="mb-0">Allocation summary — {{ result.status|title }}</h2>
+        </div>
+        <p class="mb-3">{{ result.message }}</p>
+        <div class="summary-grid">
+          <div><span>{{ result.enrolled }}</span>Enrolled</div>
+          <div><span>{{ result.allocated }}</span>Allocated</div>
+          <div><span>{{ result.unallocated }}</span>Unallocated</div>
+        </div>
+        {% if result.halls_used %}
+        <p class="small mt-3 mb-0"><strong>Halls used:</strong>
+          {% for code, n in result.halls_used|dictsort %}<span class="code-pill">{{ code }}</span> {{ n }}{{ ', ' if not loop.last }}{% endfor %}</p>
+        {% endif %}
+        {% if result.conflicts %}<p class="small mt-2 mb-0"><strong>Skipped (clash):</strong> {{ result.conflicts|join(', ') }}</p>{% endif %}
+        {% if result.ok %}
+        <div class="d-flex gap-2 mt-3">
+          <a class="btn btn-sm btn-primary" href="{{ url_for('allocation.seating', exam_id=exam.exam_id) }}"><i class="bi bi-grid-3x3"></i> Seating plan</a>
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('allocation.report', exam_id=exam.exam_id) }}"><i class="bi bi-table"></i> Student-wise report</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>{{ exam.subject_code }} · {{ exam.subject_name }}</h2>
+          <small class="text-muted">{{ slot(exam) }}</small>
+        </div>
+        {{ status_badge(exam.allocation_status) }}
+      </div>
+      <div class="card-body">
+        <div class="summary-grid mb-4">
+          <div><span>{{ exam.enrolled }}</span>Enrolled</div>
+          <div><span>{{ exam.allocated }}</span>Allocated</div>
+          <div><span>{{ exam.enrolled - exam.allocated }}</span>Pending</div>
+        </div>
+
+        {% if exam.enrolled == 0 %}
+        <div class="alert alert-warning"><i class="bi bi-exclamation-triangle"></i> No students are enrolled. <a class="alert-link" href="{{ url_for('exams.enrollments', exam_id=exam.exam_id) }}">Enroll students</a> before allocating.</div>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('allocation.run', exam_id=exam.exam_id) }}" id="allocForm">
+          {{ csrf() }}
+          <h3 class="section-title">1 · Choose halls</h3>
+          <p class="small text-muted">"Free" excludes seats used by other exams in an overlapping time slot.</p>
+          <div class="hall-picker">
+            {% for h in halls %}
+            <label class="hall-option {{ 'is-full' if h.free_seats == 0 }}">
+              <input type="checkbox" name="hall_ids" value="{{ h.hall_id }}" {{ 'checked' if h.free_seats > 0 }} data-free="{{ h.free_seats }}">
+              <span class="ho-body">
+                <strong>{{ h.hall_code }}</strong> <small>{{ h.hall_name }}</small>
+                <span class="ho-meter"><span style="width: {{ (100 * (h.active_seats - h.free_seats) / h.active_seats)|round|int if h.active_seats else 100 }}%"></span></span>
+                <small class="text-muted">{{ h.free_seats }} free / {{ h.active_seats }} active{% if h.this_exam %} · {{ h.this_exam }} used by this exam{% endif %}</small>
+              </span>
+            </label>
+            {% else %}
+            <p class="text-muted">No active halls. <a href="{{ url_for('masters.hall_form') }}">Add a hall</a>.</p>
+            {% endfor %}
+          </div>
+          <div class="capacity-check" id="capacityCheck" data-need="{{ exam.enrolled }}"></div>
+
+          <h3 class="section-title mt-4">2 · Options</h3>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="allow_partial" name="allow_partial" value="1">
+            <label class="form-check-label" for="allow_partial">Allow partial allocation if seats run out <small class="text-muted">(otherwise the whole run is rolled back)</small></label>
+          </div>
+          {% if exam.allocated %}
+          <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" id="confirm_reallocate" name="confirm_reallocate" value="1">
+            <label class="form-check-label text-danger fw-medium" for="confirm_reallocate">Confirm reallocation — replace the existing {{ exam.allocated }} allocations</label>
+          </div>
+          {% endif %}
+
+          <button class="btn btn-primary btn-lg w-100 mt-4" {{ 'disabled' if exam.enrolled == 0 or not halls }} data-busy-text="Allocating…">
+            <i class="bi bi-magic"></i> {{ 'Reallocate seats' if exam.allocated else 'Allocate seats' }}
+          </button>
+        </form>
+
+        {% if exam.allocated %}
+        <hr class="my-4">
+        <form method="post" action="{{ url_for('allocation.clear', exam_id=exam.exam_id) }}" class="d-flex flex-wrap align-items-center gap-3"
+              data-confirm="Delete all {{ exam.allocated }} seat allocations for this exam?">
+          {{ csrf() }}
+          <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" id="confirm_clear" name="confirm_clear" value="1" required>
+            <label class="form-check-label small" for="confirm_clear">I understand all allocations for this exam will be removed</label>
+          </div>
+          <button class="btn btn-outline-danger btn-sm ms-auto"><i class="bi bi-eraser"></i> Clear allocations</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="card"><div class="card-body">{{ empty_state('magic', 'Select an examination', 'Pick an exam on the left to review halls and run the allocation.') }}</div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

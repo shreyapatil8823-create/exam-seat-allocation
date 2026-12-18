@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, delete_button, empty_state, table_search %}
+{% block title %}Subjects{% endblock %}
+{% block content %}
+{% call page_header("Subjects", "Examination papers are scheduled for these subjects.") %}
+  <a href="{{ url_for('masters.subject_form') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add subject</a>
+{% endcall %}
+<div class="card">
+  <div class="card-header">
+    <form method="get" class="d-flex gap-2 align-items-center">
+      <select name="dept_id" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Filter by department">
+        <option value="">All departments</option>
+        {% for d in departments %}<option value="{{ d.dept_id }}" {{ 'selected' if dept_id == d.dept_id }}>{{ d.dept_code }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn btn-sm btn-primary">Filter</button></noscript>
+    </form>
+    {{ table_search('#subjectsTable') }}
+  </div>
+  {% if subjects %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" id="subjectsTable">
+      <thead><tr><th>Code</th><th>Subject</th><th>Dept</th><th>Sem</th><th>Credits</th><th class="text-end">Exams</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for s in subjects %}
+        <tr>
+          <td><span class="code-pill">{{ s.subject_code }}</span></td>
+          <td class="fw-medium">{{ s.subject_name }}</td>
+          <td>{{ s.dept_code }}</td>
+          <td>{{ s.semester }}</td>
+          <td>{{ s.credits }}</td>
+          <td class="text-end">{{ s.exam_count }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-icon btn-outline-primary" href="{{ url_for('masters.subject_form', subject_id=s.subject_id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+            {{ delete_button(url_for('masters.subject_delete', subject_id=s.subject_id), s.subject_code, 'Delete subject ' ~ s.subject_code ~ '?') }}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">{{ empty_state('journal-x', 'No subjects', 'Add a subject to schedule its examination.', url_for('masters.subject_form'), 'Add subject') }}</div>
+  {% endif %}
+</div>
+{% endblock %}

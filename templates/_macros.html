@@ -1,0 +1,48 @@
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro delete_button(action, label, message) -%}
+<form method="post" action="{{ action }}" class="d-inline" data-confirm="{{ message }}">
+  {{ csrf() }}
+  <button type="submit" class="btn btn-icon btn-outline-danger" title="Delete {{ label }}" aria-label="Delete {{ label }}">
+    <i class="bi bi-trash3"></i>
+  </button>
+</form>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+{% set map = {'COMPLETE':'success','SUCCESS':'success','PARTIAL':'warning','PENDING':'secondary',
+              'NO ENROLLMENTS':'light','FAILED':'danger'} %}
+<span class="badge badge-status text-bg-{{ map.get(status, 'secondary') }}">{{ status|title }}</span>
+{%- endmacro %}
+
+{% macro empty_state(icon, title, text, action_url=None, action_label=None) -%}
+<div class="empty-state">
+  <div class="empty-icon"><i class="bi bi-{{ icon }}"></i></div>
+  <h3>{{ title }}</h3>
+  <p>{{ text }}</p>
+  {% if action_url %}<a href="{{ action_url }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {{ action_label }}</a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro page_header(title, subtitle=None) -%}
+<div class="page-header">
+  <div>
+    <h1>{{ title }}</h1>
+    {% if subtitle %}<p class="text-muted mb-0">{{ subtitle }}</p>{% endif %}
+  </div>
+  <div class="page-actions">{{ caller() if caller }}</div>
+</div>
+{%- endmacro %}
+
+{% macro table_search(target, placeholder='Filter rows…') -%}
+<div class="table-search">
+  <i class="bi bi-search"></i>
+  <input type="search" class="form-control form-control-sm" placeholder="{{ placeholder }}" data-table-filter="{{ target }}" aria-label="{{ placeholder }}">
+</div>
+{%- endmacro %}
+
+{% macro slot(e) -%}
+{{ e.exam_date|dmy }} · {{ e.start_time|time12 }}–{{ e.end_time|time12 }}
+{%- endmacro %}

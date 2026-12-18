@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, page_header %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} subject{% endblock %}
+{% block content %}
+{% set r = record or {} %}
+{{ page_header('Edit subject' if editing else 'Add subject') }}
+<div class="card form-card">
+  <div class="card-body">
+    <form method="post" class="needs-validation" novalidate>
+      {{ csrf() }}
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="subject_code">Subject code *</label>
+          <input class="form-control mono text-uppercase" id="subject_code" name="subject_code" value="{{ r.subject_code or '' }}" required pattern="[A-Za-z0-9]{2,12}" maxlength="12" placeholder="23CS51">
+          <div class="invalid-feedback">2–12 letters/digits.</div>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label" for="subject_name">Subject name *</label>
+          <input class="form-control" id="subject_name" name="subject_name" value="{{ r.subject_name or '' }}" required minlength="3" maxlength="120">
+          <div class="invalid-feedback">3–120 characters.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="dept_id">Offering department *</label>
+          <select class="form-select" id="dept_id" name="dept_id" required>
+            <option value="">Select…</option>
+            {% for d in departments %}<option value="{{ d.dept_id }}" {{ 'selected' if r.dept_id == d.dept_id }}>{{ d.dept_code }} – {{ d.dept_name }}</option>{% endfor %}
+          </select>
+          <div class="invalid-feedback">Choose a department.</div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="semester">Semester *</label>
+          <select class="form-select" id="semester" name="semester">
+            {% for s in range(1, 9) %}<option value="{{ s }}" {{ 'selected' if (r.semester or 5) == s }}>{{ s }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="credits">Credits *</label>
+          <input class="form-control" type="number" id="credits" name="credits" min="1" max="6" value="{{ r.credits or 3 }}" required>
+          <div class="invalid-feedback">1–6.</div>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary"><i class="bi bi-check2"></i> Save</button>
+        <a href="{{ url_for('masters.subjects_list') }}" class="btn btn-link">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <title>Seat slip · {{ slip.usn }} · {{ slip.subject_code }}</title>
+</head>
+<body class="slip-body">
+<div class="slip-toolbar no-print">
+  <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print slip</button>
+  <button class="btn btn-outline-secondary" onclick="window.close()">Close</button>
+</div>
+<article class="slip">
+  <header class="slip-head">
+    <div class="brand brand-dark">
+      <span class="brand-mark"><i class="bi bi-grid-3x2-gap-fill"></i></span>
+      <span><strong>{{ college_name }}</strong><small>Office of the Controller of Examinations</small></span>
+    </div>
+    <div class="slip-title">SEAT ALLOTMENT SLIP<small>{{ slip.exam_type }} · {{ slip.academic_year }}</small></div>
+  </header>
+  <section class="slip-grid">
+    <div class="slip-student">
+      <dl>
+        <dt>Name</dt><dd>{{ slip.full_name }}</dd>
+        <dt>USN</dt><dd class="mono">{{ slip.usn }}</dd>
+        <dt>Department</dt><dd>{{ slip.dept_name }}</dd>
+        <dt>Semester</dt><dd>{{ slip.semester }}</dd>
+        <dt>Subject</dt><dd>{{ slip.subject_code }} – {{ slip.subject_name }}</dd>
+        <dt>Examination</dt><dd>{{ slip.exam_name }}</dd>
+        <dt>Date</dt><dd>{{ slip.exam_date|dmy }} ({{ slip.exam_date|weekday }})</dd>
+        <dt>Time</dt><dd>{{ slip.start_time|time12 }} – {{ slip.end_time|time12 }}</dd>
+      </dl>
+    </div>
+    <div class="slip-seat">
+      <span class="lbl">Seat</span>
+      <span class="big">{{ slip.seat_label }}</span>
+      <div class="slip-seat-facts">
+        <div><span>Hall</span><strong>{{ slip.hall_code }}</strong></div>
+        <div><span>Room</span><strong>{{ slip.room_number }}</strong></div>
+        <div><span>Row</span><strong>{{ slip.row_no }}</strong></div>
+        <div><span>Column</span><strong>{{ slip.col_no }}</strong></div>
+        <div><span>Seat no.</span><strong>{{ slip.seat_no }}</strong></div>
+      </div>
+      <small>{{ slip.hall_name }}, {{ slip.building }}</small>
+    </div>
+  </section>
+  <section class="slip-rules">
+    <h3>Instructions</h3>
+    <ol>
+      <li>Report to the hall 20 minutes before the start time with this slip and your college ID card.</li>
+      <li>Occupy only the seat printed above. Seat changes are not permitted.</li>
+      <li>Mobile phones, smart watches and written material are not allowed inside the hall.</li>
+    </ol>
+  </section>
+  <footer class="slip-foot">
+    <span>Allocation ref. #{{ slip.allocation_id }} · issued {{ slip.allocated_at.strftime('%d %b %Y') }}</span>
+    <span class="sig">Controller of Examinations</span>
+  </footer>
+</article>
+</body>
+</html>

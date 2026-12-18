@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, page_header %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} department{% endblock %}
+{% block content %}
+{% set r = record or {} %}
+{{ page_header('Edit department' if editing else 'Add department') }}
+<div class="card form-card">
+  <div class="card-body">
+    <form method="post" class="needs-validation" novalidate>
+      {{ csrf() }}
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="dept_code">Code *</label>
+          <input class="form-control text-uppercase mono" id="dept_code" name="dept_code" value="{{ r.dept_code or '' }}" required pattern="[A-Za-z]{2,10}" maxlength="10" placeholder="CSE">
+          <div class="invalid-feedback">2–10 letters.</div>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label" for="dept_name">Name *</label>
+          <input class="form-control" id="dept_name" name="dept_name" value="{{ r.dept_name or '' }}" required minlength="3" maxlength="100">
+          <div class="invalid-feedback">3–100 characters.</div>
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="hod_name">Head of department</label>
+          <input class="form-control" id="hod_name" name="hod_name" value="{{ r.hod_name or '' }}" maxlength="100">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary"><i class="bi bi-check2"></i> Save</button>
+        <a href="{{ url_for('masters.departments_list') }}" class="btn btn-link">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

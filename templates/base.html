@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  {% include "_head.html" %}
+  <title>{% block title %}Exam Seat Allocation{% endblock %} · ESA</title>
+  {% block head %}{% endblock %}
+</head>
+{% set role = session.get('role') if g.user else None %}
+<body class="{{ 'layout-admin' if role == 'admin' else 'layout-public' }} {% block body_class %}{% endblock %}">
+
+{% if role == 'admin' %}
+<aside class="sidebar" id="sidebar">
+  <a href="{{ url_for('dashboard.index') }}" class="brand">
+    <span class="brand-mark"><i class="bi bi-grid-3x2-gap-fill"></i></span>
+    <span><strong>SeatPlan</strong><small>Exam Seat Allocation</small></span>
+  </a>
+  {% set ep = request.endpoint or '' %}
+  <nav class="side-nav">
+    <span class="nav-label">Overview</span>
+    <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if ep == 'dashboard.index' }}"><i class="bi bi-speedometer2"></i>Dashboard</a>
+    <span class="nav-label">Records</span>
+    <a href="{{ url_for('students.list_') }}" class="{{ 'active' if ep.startswith('students.') or ep == 'portal.admin_timetable' }}"><i class="bi bi-people"></i>Students</a>
+    <a href="{{ url_for('masters.departments_list') }}" class="{{ 'active' if ep.startswith('masters.department') }}"><i class="bi bi-building"></i>Departments</a>
+    <a href="{{ url_for('masters.subjects_list') }}" class="{{ 'active' if ep.startswith('masters.subject') }}"><i class="bi bi-journal-bookmark"></i>Subjects</a>
+    <a href="{{ url_for('masters.halls_list') }}" class="{{ 'active' if ep.startswith('masters.hall') or ep == 'masters.seat_toggle' }}"><i class="bi bi-door-open"></i>Halls &amp; Seats</a>
+    <span class="nav-label">Examinations</span>
+    <a href="{{ url_for('exams.exams_list') }}" class="{{ 'active' if ep.startswith('exams.exam') }}"><i class="bi bi-calendar-event"></i>Schedule</a>
+    <a href="{{ url_for('exams.enrollments') }}" class="{{ 'active' if ep.startswith('exams.enroll') }}"><i class="bi bi-person-check"></i>Enrollments</a>
+    <a href="{{ url_for('allocation.allocation') }}" class="{{ 'active' if ep in ('allocation.allocation','allocation.run','allocation.clear') }}"><i class="bi bi-magic"></i>Seat Allocation</a>
+    <a href="{{ url_for('allocation.history') }}" class="{{ 'active' if ep == 'allocation.history' }}"><i class="bi bi-clock-history"></i>Allocation History</a>
+    <span class="nav-label">Reports</span>
+    <a href="{{ url_for('allocation.report') }}" class="{{ 'active' if ep == 'allocation.report' }}"><i class="bi bi-table"></i>Student-wise Report</a>
+    <a href="{{ url_for('allocation.seating') }}" class="{{ 'active' if ep == 'allocation.seating' }}"><i class="bi bi-grid-3x3"></i>Hall Seating Plan</a>
+    <a href="{{ url_for('allocation.lookup') }}" class="{{ 'active' if ep == 'allocation.lookup' }}"><i class="bi bi-search"></i>USN Lookup</a>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="user-chip">
+      <span class="avatar">{{ g.user.full_name[:1] }}</span>
+      <span class="who"><strong>{{ g.user.username }}</strong><small>Administrator</small></span>
+    </div>
+    <div class="d-flex gap-2 mt-2">
+      <a href="{{ url_for('auth.change_password') }}" class="btn btn-sm btn-sidebar flex-fill"><i class="bi bi-key"></i> Password</a>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="flex-fill">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-sidebar w-100"><i class="bi bi-box-arrow-right"></i> Logout</button>
+      </form>
+    </div>
+  </div>
+</aside>
+<div class="sidebar-backdrop" data-sidebar-close></div>
+
+<main class="main">
+  <header class="topbar no-print">
+    <button class="btn btn-icon btn-light d-lg-none" data-sidebar-toggle aria-label="Open menu"><i class="bi bi-list"></i></button>
+    <span class="topbar-title">{{ college_name }} · Examination Cell</span>
+    <span class="topbar-date"><i class="bi bi-calendar3"></i> {{ today|dmy }}</span>
+  </header>
+  {% if g.user.must_change_password %}
+  <div class="alert alert-warning default-pw no-print">
+    <i class="bi bi-shield-exclamation"></i>
+    You are using the <strong>default development password</strong>. <a href="{{ url_for('auth.change_password') }}" class="alert-link">Change it now</a> before any real use.
+  </div>
+  {% endif %}
+  <div class="content">
+    {% include "_flashes.html" %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+{% else %}
+<header class="public-nav no-print">
+  <div class="container d-flex align-items-center gap-3">
+    <a href="{{ url_for('index') }}" class="brand brand-dark">
+      <span class="brand-mark"><i class="bi bi-grid-3x2-gap-fill"></i></span>
+      <span><strong>SeatPlan</strong><small>{{ college_name }}</small></span>
+    </a>
+    {% if role == 'student' %}
+    <nav class="ms-auto d-flex align-items-center gap-1 public-links">
+      <a href="{{ url_for('portal.home') }}" class="{{ 'active' if request.endpoint == 'portal.home' }}"><i class="bi bi-geo-alt"></i><span>My Seats</span></a>
+      <a href="{{ url_for('portal.timetable') }}" class="{{ 'active' if request.endpoint == 'portal.timetable' }}"><i class="bi bi-calendar-week"></i><span>Timetable</span></a>
+      <a href="{{ url_for('auth.student_change_password') }}"><i class="bi bi-key"></i><span>Password</span></a>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-sm btn-outline-light ms-2"><i class="bi bi-box-arrow-right"></i> Logout</button>
+      </form>
+    </nav>
+    {% else %}
+    <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-outline-light ms-auto">Sign in</a>
+    {% endif %}
+  </div>
+</header>
+<main class="container public-main">
+  {% include "_flashes.html" %}
+  {% if role == 'student' and g.user.must_change_password %}
+  <div class="alert alert-warning"><i class="bi bi-shield-exclamation"></i> Please change your temporary password before using the portal.</div>
+  {% endif %}
+  {% block public_content %}{% endblock %}
+</main>
+{% endif %}
+
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,59 @@
+IMPORT THE REAL V-SEMESTER STUDENT LIST
+======================================
+
+The workbook has 272 listed rows: 268 registered students and 4 marked
+"Not Registered". The importer skips those four and imports sections A-D.
+
+BEFORE STARTING
+---------------
+1. Make a backup of your existing database.
+2. Do NOT run schema.sql or init_db.py against your existing database:
+   both recreate/drop the database and would erase existing project data.
+3. Make sure MySQL is running.
+4. Open .env and confirm DB_NAME=exam_seat_allocation.
+5. Set DB_ADMIN_USER and DB_ADMIN_PASSWORD to a MySQL account with ALTER
+   permission (normally root). The regular esa_app account is DML-only.
+
+WINDOWS POWERSHELL
+------------------
+1. Open PowerShell in the project folder.
+2. Activate your virtual environment:
+   .\.venv\Scripts\Activate.ps1
+3. Install the added Excel dependency and project requirements:
+   pip install -r requirements.txt
+4. Run the importer:
+   python import_college_students.py "data/V Sem Student List.xlsx"
+
+WHAT THE SCRIPT DOES
+--------------------
+- Adds the missing section/password columns if they are not present.
+- Makes date_of_birth optional (the workbook has no DOB values).
+- Imports registered CSE students as semester 5 and preserves section A-D.
+- Does not delete existing students or their exam/allocation records.
+- Creates an individual random temporary password for every student row that
+  does not already have a password hash (this can include the 40 old sample
+  students in your current database) and stores only the hash in MySQL.
+- Writes the generated temporary credentials to a private CSV in the project
+  folder. In your current 40-row database, expect credentials for 308 accounts
+  after import. Keep the CSV secure and give each student only their own password.
+- Requires each student to change their temporary password on first login.
+
+VERIFY IN MYSQL
+---------------
+USE exam_seat_allocation;
+SELECT COUNT(*) FROM students WHERE usn LIKE '1JB%' AND dept_id=1 AND semester=5;
+SELECT usn, full_name, section FROM students WHERE usn='1JB24CS179';
+
+The first query should return 268. The second should show SHREYA PATIL, section D.
+The old 40 sample rows remain so existing sample exam/enrollment relationships
+are not damaged; therefore the overall students table will contain 308 rows.
+
+STUDENT LOGIN
+-------------
+Open the generated student_initial_credentials_*.csv file, find the student's
+USN, and use that row's temporary password on the Student login tab. On first
+login, the application asks the student to create a new password.
+
+For a fresh database created from the updated schema and seed files, the seeded
+sample account is USN `1XX23CS001` / password `Student@123`. In your already-existing
+database, use the password shown for that USN in the generated CSV instead.

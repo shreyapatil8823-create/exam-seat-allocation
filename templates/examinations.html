@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_header, delete_button, empty_state, status_badge, table_search %}
+{% block title %}Examination schedule{% endblock %}
+{% block content %}
+{% call page_header("Examination schedule", "Overlapping exams are allowed; the system keeps their students and seats apart.") %}
+  <a href="{{ url_for('exams.exam_form') }}" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> Schedule exam</a>
+{% endcall %}
+<div class="card">
+  <div class="card-header">
+    <div class="btn-group btn-group-sm" role="group" aria-label="Filter">
+      {% for key, label in [('all','All'), ('upcoming','Upcoming'), ('past','Past')] %}
+      <a href="{{ url_for('exams.exams_list', show=key) }}" class="btn {{ 'btn-primary' if show == key else 'btn-outline-primary' }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+    {{ table_search('#examsTable') }}
+  </div>
+  {% if exams %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" id="examsTable">
+      <thead><tr><th>Date</th><th>Time</th><th>Subject</th><th>Exam</th><th class="text-end">Enrolled</th><th class="text-end">Seated</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for e in exams %}
+        <tr>
+          <td class="text-nowrap"><strong>{{ e.exam_date|dmy }}</strong><br><small class="text-muted">{{ e.exam_date|weekday }}</small></td>
+          <td class="text-nowrap">{{ e.start_time|time12 }} – {{ e.end_time|time12 }}</td>
+          <td><span class="code-pill">{{ e.subject_code }}</span><br><small>{{ e.subject_name }}</small></td>
+          <td class="small">{{ e.exam_name }} <span class="badge text-bg-light">{{ e.exam_type }}</span></td>
+          <td class="text-end">{{ e.enrolled }}</td>
+          <td class="text-end">{{ e.allocated }}</td>
+          <td>{{ status_badge(e.allocation_status) }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-icon btn-outline-secondary" href="{{ url_for('exams.enrollments', exam_id=e.exam_id) }}" title="Enrollments"><i class="bi bi-person-check"></i></a>
+            <a class="btn btn-icon btn-outline-success" href="{{ url_for('allocation.allocation', exam_id=e.exam_id) }}" title="Allocate seats"><i class="bi bi-magic"></i></a>
+            <a class="btn btn-icon btn-outline-primary" href="{{ url_for('exams.exam_form', exam_id=e.exam_id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+            {{ delete_button(url_for('exams.exam_delete', exam_id=e.exam_id), e.subject_code, 'Delete this examination and its enrollments?') }}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">{{ empty_state('calendar-x', 'No examinations', 'Schedule an examination for a subject.', url_for('exams.exam_form'), 'Schedule exam') }}</div>
+  {% endif %}
+</div>
+{% endblock %}

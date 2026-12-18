@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, page_header %}
+{% block title %}{{ 'Edit' if editing else 'Add' }} hall{% endblock %}
+{% block content %}
+{% set r = record or {} %}
+{{ page_header('Edit hall' if editing else 'Add examination hall', 'Capacity = rows × columns. Physical seats are generated automatically by the stored procedure sp_generate_seats.') }}
+<div class="card form-card">
+  <div class="card-body">
+    <form method="post" class="needs-validation" novalidate>
+      {{ csrf() }}
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" for="hall_code">Hall code *</label>
+          <input class="form-control mono text-uppercase" id="hall_code" name="hall_code" value="{{ r.hall_code or '' }}" required pattern="[A-Za-z0-9]{2,12}" maxlength="12" placeholder="LH101">
+          <div class="invalid-feedback">2–12 letters/digits.</div>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label" for="hall_name">Hall name *</label>
+          <input class="form-control" id="hall_name" name="hall_name" value="{{ r.hall_name or '' }}" required minlength="3" maxlength="100">
+          <div class="invalid-feedback">3–100 characters.</div>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label" for="building">Building *</label>
+          <input class="form-control" id="building" name="building" value="{{ r.building or '' }}" required minlength="2" maxlength="60">
+          <div class="invalid-feedback">Required.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="room_number">Room number *</label>
+          <input class="form-control" id="room_number" name="room_number" value="{{ r.room_number or '' }}" required maxlength="12">
+          <div class="invalid-feedback">Required.</div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="floor_no">Floor</label>
+          <input class="form-control" type="number" id="floor_no" name="floor_no" value="{{ r.floor_no if r.floor_no is not none else 0 }}" min="-2" max="20">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="num_rows">Rows (1–26) *</label>
+          <input class="form-control" type="number" id="num_rows" name="num_rows" value="{{ r.num_rows or 5 }}" min="1" max="26" required data-capacity>
+          <div class="invalid-feedback">1–26.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="num_cols">Columns (1–20) *</label>
+          <input class="form-control" type="number" id="num_cols" name="num_cols" value="{{ r.num_cols or 6 }}" min="1" max="20" required data-capacity>
+          <div class="invalid-feedback">1–20.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Capacity</label>
+          <div class="capacity-readout" id="capacityReadout">{{ (r.num_rows or 5) * (r.num_cols or 6) }} seats</div>
+        </div>
+        <div class="col-12">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="is_active" name="is_active" value="1" {{ 'checked' if r.get('is_active', 1) }}>
+            <label class="form-check-label" for="is_active">Hall is active (available for allocation)</label>
+          </div>
+        </div>
+      </div>
+      {% if editing %}<div class="alert alert-info mt-3 mb-0 small"><i class="bi bi-info-circle"></i> Changing rows/columns regenerates every seat and is refused while the hall holds allocations.</div>{% endif %}
+      <div class="form-actions">
+        <button class="btn btn-primary"><i class="bi bi-check2"></i> Save hall</button>
+        <a href="{{ url_for('masters.halls_list') }}" class="btn btn-link">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+# Secrets & local config
+.env
+*.env
+!.env.example
+instance/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Outputs
+*.log
+*.zip
+screenshots/
+
+data/
+student_initial_credentials_*.csv
